@@ -46,7 +46,10 @@ var currentTimewarp = 1;
 
 var framerate;
 var macroName = '<not provided>';
-let useOldOneSecondLogic = false; // defaults to using the new logic, which excludes the end frame for rule 1
+
+let useOldRules = false; // default = false. true = pre-august 2025 ill rules
+let rule1Limit = 16;
+let rule3Limit = 48;
 
 // To hold objects with the same format
 const violationsP1 = [];
@@ -80,10 +83,12 @@ document.getElementById('checkButton').addEventListener('click', async () =>{
     }
     document.getElementById('invalid-text').style.display = 'none';
 
-    // Capture the selected rule 1 logic and lock it for this run
-    const logicToggle = document.getElementById('oneSecondLogicToggle');
-    useOldOneSecondLogic = logicToggle.checked;
-    logicToggle.disabled = true;
+    // Capture the selected ruleset and lock it for this run.
+    const rulesToggle = document.getElementById('oldRulesToggle');
+    useOldRules = rulesToggle.checked;
+    rule1Limit = useOldRules ? 15 : 16;
+    rule3Limit = useOldRules ? 45 : 48;
+    rulesToggle.disabled = true;
 
     //console.log("Start");
     //console.time("parse");
@@ -278,11 +283,8 @@ function computeRollingCPS_Time(groupsWithTime) {
     // Add clicks at this frame
     currentClicks += current.count;
 
-    // Remove clicks older than 1 second (real time) (new logic uses <=)
-    // New logic excludes clicks exactly 1 second old, while old logic includes them.
-    while (useOldOneSecondLogic
-    ? groupsWithTime[left].time < current.time - 1
-    : groupsWithTime[left].time <= current.time - 1) {
+    // Remove clicks older than 1 second (real time) (new logic uses <= to exclude clicks that are exactly 1 second old)
+    while (groupsWithTime[left].time <= current.time - 1) {
         currentClicks -= groupsWithTime[left].count;
         left++;
     }
@@ -680,7 +682,7 @@ function createGraph(result1, result2, result3){
             const { ctx, chartArea, scales } = chart;
             const yScale = scales.y;
 
-            const yValue = options.value || 16;
+            const yValue = rule1Limit;
             const y = yScale.getPixelForValue(yValue);
 
             ctx.save();
@@ -758,10 +760,10 @@ function createGraph(result1, result2, result3){
             // --- Check 16 CPS line ---
             if(cpsOptions?.show){
                 const yScale = scales.y;
-                const yLine = yScale.getPixelForValue(16);
+                const yLine = yScale.getPixelForValue(rule1Limit);
 
                 if (Math.abs(y - yLine) < 5) {
-                tooltipText = "Rule 1 limit: 16 CPS";
+                tooltipText = `Rule 1 limit: ${rule1Limit} CPS`;
                 }
             }
 
@@ -984,7 +986,6 @@ function createGraph(result1, result2, result3){
                 },
                 cpsLimitLine: {
                     show: true,
-                    value: 16,
                     color: 'red',
                 },
                 timewarpLines: {
@@ -1312,7 +1313,7 @@ function createGraph2(result1, result2, result3){
             const { ctx, chartArea, scales } = chart;
             const yScale = scales.y;
 
-            const yValue = options.value || 48;
+            const yValue = rule3Limit;
             const y = yScale.getPixelForValue(yValue);
 
             ctx.save();
@@ -1390,10 +1391,10 @@ function createGraph2(result1, result2, result3){
             // --- Check 48 CPS line ---
             if(cpsOptions?.show){
                 const yScale = scales.y;
-                const yLine = yScale.getPixelForValue(48);
+                const yLine = yScale.getPixelForValue(rule3Limit);
 
                 if (Math.abs(y - yLine) < 5) {
-                tooltipText = "Rule 3 limit: 48 CPS";
+                tooltipText = `Rule 3 limit: ${rule3Limit} CPS`;
                 }
             }
 
@@ -1562,7 +1563,6 @@ function createGraph2(result1, result2, result3){
                 },
                 cpsLimitLine: {
                     show: true,
-                    value: 48,
                     color: 'red'
                 },
                 timewarpLines: {
@@ -3654,17 +3654,13 @@ function derive(inputFrames, breakArray, violations) {
         // Compute 1-second window end
         const frameOneSecondLater = computeEndFrame(firstClickFrame, hasTimeWarps);
 
-        const rule1WindowEnd = useOldOneSecondLogic ? Math.floor(frameOneSecondLater) : frameOneSecondLater;
-
-        while (j < inputFrames.length && (useOldOneSecondLogic
-            ? inputFrames[j] <= rule1WindowEnd
-            : inputFrames[j] < rule1WindowEnd)) {
+        while (j < inputFrames.length && inputFrames[j] < frameOneSecondLater) {
             j++;
         }
 
         const numClicks = j - i;
 
-        if (numClicks > 16) {
+        if (numClicks > rule1Limit) {
 
             const lastClickWithinTime = inputFrames[j - 1];
 
@@ -3676,15 +3672,15 @@ function derive(inputFrames, breakArray, violations) {
 
             breakArray.push(
                 "- " + numClicks + " clicks in 1s: [frame " +
-                firstClickFrame + " to " + rule1WindowEnd +
-                (useOldOneSecondLogic ? "]: (" : "): (") + truncateDecimals(runningTimeTotal, 3)/*runningTimeTotal.toFixed(3)*/ +
+                firstClickFrame + " to " + frameOneSecondLater +
+                "): (" + truncateDecimals(runningTimeTotal, 3) +
                 "s between first and last)\n"
-            ); // use round bracket for new logic, to show that the end frame is excluded
+            );
 
             violations.push({
                 start: firstClickFrame,
                 end: lastClickWithinTime,
-                excess: numClicks - 16
+                excess: numClicks - rule1Limit
             });
         }
     }
@@ -3819,7 +3815,7 @@ function Derive(inputFrames, breakArrayRule2, breakArrayRule3, violations) {
         // Only consider ≥ 5 clicks
         if (windowSize >= 5) {
 
-            const maxStints = Math.min(windowSize - 4, 12);
+            const maxStints = Math.min(windowSize - 4, rule1Limit-4); //12 for new rules
 
             for (let k = 0; k < maxStints; k++) {
 
@@ -3835,7 +3831,7 @@ function Derive(inputFrames, breakArrayRule2, breakArrayRule3, violations) {
 
                 const cps = (noClicks - 1) / runningTimeTotal;
 
-                if (cps > 48) {
+                if (cps > rule3Limit) { // 48 for new, 45 for old
 
                     const res = Number.isFinite(cps)
                         ? cps.toFixed(3)
@@ -3853,7 +3849,7 @@ function Derive(inputFrames, breakArrayRule2, breakArrayRule3, violations) {
                         s = noClicks - 3;
                     } else {
                         s = Math.min(
-                            noClicks - Math.floor(48 * runningTimeTotal + 1),
+                            noClicks - Math.floor(rule3Limit * runningTimeTotal + 1),
                             noClicks - 4
                         );
                     }

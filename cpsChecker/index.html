@@ -298,7 +298,7 @@
       <label class="switch">
         <input type="checkbox" id="toggleLimit" checked>
         <span class="slider" data-color="red"></span>
-        <span class="label-text">16 CPS</span>
+        <span class="label-text">Limit line</span>
       </label>
     </div>
     <div class="twSwitch">
@@ -361,7 +361,7 @@
       <label class="switch">
         <input type="checkbox" id="toggleLimit-2" checked>
         <span class="slider" data-color="red"></span>
-        <span class="label-text">48 CPS</span>
+        <span class="label-text">Limit line</span>
       </label>
     </div>
     <div class="twSwitch">
@@ -531,14 +531,14 @@ remove tw all
 </div>
 
     <div class="one-second-logic-option">
-    <label for="oneSecondLogicToggle">
-    <input type="checkbox" id="oneSecondLogicToggle">
-    Use old 1-second window logic
+    <label for="oldRulesToggle">
+    <input type="checkbox" id="oldRulesToggle">
+    Use old ILL rules
 
     <span class="tooltip">
         ?
         <span class="tooltip-text">
-            For Rule 1: The old logic includes clicks at or before the floored 1-second endpoint (clickFrame &lt;= floor(endFrame)). The new logic includes clicks strictly before the exact endpoint (clickFrame &lt; endFrame).
+        The old rules allow a maximum of 15 clicks in one second and a maximum CPS rate of 45 for any stint of 5 or more clicks. Rule 2 remains unchanged.   
         </span>
     </span>
 </label>
