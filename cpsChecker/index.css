@@ -1206,6 +1206,78 @@ a:hover {
   color: var(--link-hover);
 }
 
+.one-second-logic-option {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 0.9rem;
+    position: absolute;
+    top: 129px;
+    left: 450px;
+}
+
+.one-second-logic-option label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.one-second-logic-option input {
+    cursor: pointer;
+}
+
+.one-second-logic-option p {
+    margin-top: 6px;
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
+.one-second-logic-option input:disabled {
+    cursor: not-allowed;
+}
+
+.tooltip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.tooltip-text {
+    visibility: hidden;
+    opacity: 0;
+    width: 250px;
+    background-color: #333;
+    color: white;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 6px;
+
+    position: absolute;
+    z-index: 1000;
+    top: 190%;
+    left: 50%;
+    transform: translateX(-50%);
+
+    font-size: 16px;
+    font-weight: normal;
+    line-height: 1.4;
+
+    transition: opacity 0.2s;
+}
+
+.tooltip:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
 #theme-toggle {
   position: fixed;
   bottom: 20px;

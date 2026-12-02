@@ -46,6 +46,7 @@ var currentTimewarp = 1;
 
 var framerate;
 var macroName = '<not provided>';
+let useOldOneSecondLogic = false; // defaults to using the new logic, which excludes the end frame for rule 1
 
 // To hold objects with the same format
 const violationsP1 = [];
@@ -78,6 +79,11 @@ document.getElementById('checkButton').addEventListener('click', async () =>{
         return;
     }
     document.getElementById('invalid-text').style.display = 'none';
+
+    // Capture the selected rule 1 logic and lock it for this run
+    const logicToggle = document.getElementById('oneSecondLogicToggle');
+    useOldOneSecondLogic = logicToggle.checked;
+    logicToggle.disabled = true;
 
     //console.log("Start");
     //console.time("parse");
@@ -272,11 +278,14 @@ function computeRollingCPS_Time(groupsWithTime) {
     // Add clicks at this frame
     currentClicks += current.count;
 
-    // Remove clicks older than 1 second (REAL TIME)
-    while (groupsWithTime[left].time < current.time - 1) {
-      currentClicks -= groupsWithTime[left].count;
-      left++;
-    } 
+    // Remove clicks older than 1 second (real time) (new logic uses <=)
+    // New logic excludes clicks exactly 1 second old, while old logic includes them.
+    while (useOldOneSecondLogic
+    ? groupsWithTime[left].time < current.time - 1
+    : groupsWithTime[left].time <= current.time - 1) {
+        currentClicks -= groupsWithTime[left].count;
+        left++;
+    }
 
     result.push({
       time: current.time,
@@ -3642,10 +3651,14 @@ function derive(inputFrames, breakArray, violations) {
 
         if (j < i) j = i;
 
-        // Compute 1-second window end (same as before)
+        // Compute 1-second window end
         const frameOneSecondLater = computeEndFrame(firstClickFrame, hasTimeWarps);
 
-        while (j < inputFrames.length && inputFrames[j] <= frameOneSecondLater) {
+        const rule1WindowEnd = useOldOneSecondLogic ? Math.floor(frameOneSecondLater) : frameOneSecondLater;
+
+        while (j < inputFrames.length && (useOldOneSecondLogic
+            ? inputFrames[j] <= rule1WindowEnd
+            : inputFrames[j] < rule1WindowEnd)) {
             j++;
         }
 
@@ -3663,10 +3676,10 @@ function derive(inputFrames, breakArray, violations) {
 
             breakArray.push(
                 "- " + numClicks + " clicks in 1s: [frame " +
-                firstClickFrame + " to " + frameOneSecondLater +
-                "]: (" + runningTimeTotal.toFixed(3) +
+                firstClickFrame + " to " + rule1WindowEnd +
+                (useOldOneSecondLogic ? "]: (" : "): (") + truncateDecimals(runningTimeTotal, 3)/*runningTimeTotal.toFixed(3)*/ +
                 "s between first and last)\n"
-            );
+            ); // use round bracket for new logic, to show that the end frame is excluded
 
             violations.push({
                 start: firstClickFrame,
@@ -3710,6 +3723,40 @@ function computeTimeBetweenFrames(startFrame, endFrame) {
     return runningTimeTotal;
 }
 
+function truncateDecimals(num, digits) {
+    if (!Number.isFinite(num)) return String(num);
+
+    const sign = num < 0 ? "-" : "";
+    const parts = Math.abs(num).toString().toLowerCase().split("e");
+
+    const exponent = parts.length > 1 ? Number(parts[1]) : 0;
+    const decimalParts = parts[0].split(".");
+
+    const integerPart = decimalParts[0];
+    const fractionalPart = decimalParts[1] || "";
+
+    const allDigits = integerPart + fractionalPart;
+    const decimalPosition = integerPart.length + exponent;
+
+    let whole;
+    let fraction;
+
+    if (decimalPosition <= 0) {
+        whole = "0";
+        fraction = "0".repeat(-decimalPosition) + allDigits;
+    } else if (decimalPosition >= allDigits.length) {
+        whole = allDigits + "0".repeat(decimalPosition - allDigits.length);
+        fraction = "";
+    } else {
+        whole = allDigits.substring(0, decimalPosition);
+        fraction = allDigits.substring(decimalPosition);
+    }
+
+    fraction = (fraction + "0".repeat(digits)).substring(0, digits);
+
+    return sign + whole + (digits > 0 ? "." + fraction : "");
+}
+
 function computeEndFrame(firstClickFrame, hasTimeWarps) {
 
     let timewarpFactor = 1;
@@ -3742,7 +3789,7 @@ function computeEndFrame(firstClickFrame, hasTimeWarps) {
         indexChecked++;
     }
 
-    return Math.floor(frameOneSecondLater);
+    return frameOneSecondLater; //No longer floored
 }
 
 function Derive(inputFrames, breakArrayRule2, breakArrayRule3, violations) {

@@ -530,6 +530,20 @@ remove tw all
   </p>
 </div>
 
+    <div class="one-second-logic-option">
+    <label for="oneSecondLogicToggle">
+    <input type="checkbox" id="oneSecondLogicToggle">
+    Use old 1-second window logic
+
+    <span class="tooltip">
+        ?
+        <span class="tooltip-text">
+            For Rule 1: The old logic includes clicks at or before the floored 1-second endpoint (clickFrame &lt;= floor(endFrame)). The new logic includes clicks strictly before the exact endpoint (clickFrame &lt; endFrame).
+        </span>
+    </span>
+</label>
+</div>
+
   </main>
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
